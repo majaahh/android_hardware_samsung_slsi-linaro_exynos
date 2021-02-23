@@ -25,6 +25,8 @@
 
 typedef uint64_t gralloc_buffer_descriptor_t;
 
+std::string describe_usage(uint64_t usage);
+
 /* A buffer_descriptor contains the requested parameters for the buffer
  * as well as the calculated parameters that are passed to the allocator.
  */

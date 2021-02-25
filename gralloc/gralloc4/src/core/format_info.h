@@ -49,6 +49,7 @@ typedef struct
 typedef struct
 {
 	uint32_t id;                    /* Format ID. */
+	const char *name;               /* Human-readable name. */
 	uint8_t npln;                   /* Number of planes. */
 	uint8_t ncmp[MAX_PLANES];       /* Number of components in each plane. */
 	uint8_t bps;                    /* Bits per sample (primary/largest). */
@@ -111,5 +112,7 @@ void get_format_dataspace(uint32_t base_format,
                           int height,
                           android_dataspace_t *dataspace);
 extern bool sanitize_formats(void);
+
+extern const char *format_name(const uint32_t base_format);
 
 #endif

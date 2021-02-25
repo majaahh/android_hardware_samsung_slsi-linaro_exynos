@@ -16,6 +16,8 @@
  * limitations under the License.
  */
 #include <inttypes.h>
+#include <mutex>
+#include <unordered_map>
 #include "gralloc_helper.h"
 #include "mali_gralloc_formats.h"
 #include "format_info.h"
@@ -33,63 +35,63 @@
  */
 const format_info_t formats[] = {
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGB_565,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGB_565, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RGB_565",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 6, .bpp_afbc = { 16, 0, 0 }, .bpp = { 16, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = true, .is_yuv = false,
 		.afbc = true, .linear = true, .yuv_transform = true, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGB_888,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGB_888, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RGB_888",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 8, .bpp_afbc = { 24, 0, 0 }, .bpp = { 24, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = true, .is_yuv = false,
 		.afbc = true, .linear = true, .yuv_transform = true, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RGBA_8888",
 		.npln = 1, .ncmp = { 4, 0, 0 }, .bps = 8, .bpp_afbc = { 32, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = true, .is_rgb = true, .is_yuv = false,
 		.afbc = true, .linear = true, .yuv_transform = true, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_BGRA_8888,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_BGRA_8888, .name = "MALI_GRALLOC_FORMAT_INTERNAL_BGRA_8888",
 		.npln = 1, .ncmp = { 4, 0, 0 }, .bps = 8, .bpp_afbc = { 32, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = true, .is_rgb = true, .is_yuv = false,
 		.afbc = true, .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBX_8888,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBX_8888, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RGBX_8888",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 8, .bpp_afbc = { 32, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = true, .is_yuv = false,
 		.afbc = true, .linear = true, .yuv_transform = true, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_1010102,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_1010102, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RGBA_1010102",
 		.npln = 1, .ncmp = { 4, 0, 0 }, .bps = 10, .bpp_afbc = { 32, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = true, .is_rgb = true, .is_yuv = false,
 		.afbc = true, .linear = true, .yuv_transform = true, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_16161616,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RGBA_16161616, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RGBA_16161616",
 		.npln = 1, .ncmp = { 4, 0, 0 }, .bps = 16, .bpp_afbc = { 64, 0, 0 }, .bpp = { 64, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = true, .is_rgb = true, .is_yuv = false,
 		.afbc = true, .linear = true, .yuv_transform = true, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y8,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y8, .name = "MALI_GRALLOC_FORMAT_INTERNAL_Y8",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 8, .bpp_afbc = { 8, 0, 0 }, .bpp = { 8, 0, 0 },
 		.hsub = 1, .vsub = 1, .align_w = 2, .align_h = 2, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y16,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y16, .name = "MALI_GRALLOC_FORMAT_INTERNAL_Y16",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 16, .bpp_afbc = { 16, 0, 0 }, .bpp = { 16, 0, 0 },
 		.hsub = 1, .vsub = 1, .align_w = 2, .align_h = 2, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
@@ -97,28 +99,28 @@ const format_info_t formats[] = {
 	},
 	/* 420 (8-bit) */
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV420_8BIT_I,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV420_8BIT_I, .name = "MALI_GRALLOC_FORMAT_INTERNAL_YUV420_8BIT_I",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 8, .bpp_afbc = { 12, 0, 0 }, .bpp = { 0, 0, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = false, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_NV12,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_NV12, .name = "MALI_GRALLOC_FORMAT_INTERNAL_NV12",
 		.npln = 2, .ncmp = { 1, 2, 0 }, .bps = 8, .bpp_afbc = { 8, 16, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_NV21,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_NV21, .name = "MALI_GRALLOC_FORMAT_INTERNAL_NV21",
 		.npln = 2, .ncmp = { 1, 2, 0 }, .bps = 8, .bpp_afbc = { 8, 16, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_YV12,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_YV12, .name = "MALI_GRALLOC_FORMAT_INTERNAL_YV12",
 		.npln = 3, .ncmp = { 1, 1, 1 }, .bps = 8, .bpp_afbc = { 8, 8, 8 }, .bpp = { 8, 8, 8 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
@@ -126,14 +128,14 @@ const format_info_t formats[] = {
 	},
 	/* 422 (8-bit) */
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV422_8BIT,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV422_8BIT, .name = "MALI_GRALLOC_FORMAT_INTERNAL_YUV422_8BIT",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 8, .bpp_afbc = { 16, 0, 0 }, .bpp = { 16, 0, 0 },
 		.hsub = 2, .vsub = 1, .align_w = 2, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_NV16,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_NV16, .name = "MALI_GRALLOC_FORMAT_INTERNAL_NV16",
 		.npln = 2, .ncmp = { 1, 2, 0 }, .bps = 8, .bpp_afbc = { 8, 16, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 1, .align_w = 2, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
@@ -141,21 +143,21 @@ const format_info_t formats[] = {
 	},
 	/* 420 (10-bit) */
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV420_10BIT_I,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV420_10BIT_I, .name = "MALI_GRALLOC_FORMAT_INTERNAL_YUV420_10BIT_I",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 10, .bpp_afbc = { 15, 0, 0 }, .bpp = { 0, 0, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = false, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y0L2,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y0L2, .name = "MALI_GRALLOC_FORMAT_INTERNAL_Y0L2",
 		.npln = 1, .ncmp = { 4, 0, 0 }, .bps = 10, .bpp_afbc = { 0, 0, 0 }, .bpp = { 16, 0, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 2, .has_alpha = true, .is_rgb = false, .is_yuv = true,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_P010,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_P010, .name = "MALI_GRALLOC_FORMAT_INTERNAL_P010",
 		.npln = 2, .ncmp = { 1, 2, 0 }, .bps = 10, .bpp_afbc = { 10, 20, 0 }, .bpp = { 16, 32, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
@@ -163,14 +165,14 @@ const format_info_t formats[] = {
 	},
 	/* 422 (10-bit) */
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y210,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y210, .name = "MALI_GRALLOC_FORMAT_INTERNAL_Y210",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 10, .bpp_afbc = { 20, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 2, .vsub = 1, .align_w = 2, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_P210,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_P210, .name = "MALI_GRALLOC_FORMAT_INTERNAL_P210",
 		.npln = 2, .ncmp = { 1, 2, 0 }, .bps = 10, .bpp_afbc = { 10, 20, 0 }, .bpp = { 16, 32, 0 },
 		.hsub = 2, .vsub = 1, .align_w = 2, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
@@ -178,14 +180,14 @@ const format_info_t formats[] = {
 	},
 	/* 444 (10-bit) */
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV444_10BIT_I,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_YUV444_10BIT_I, .name = "MALI_GRALLOC_FORMAT_INTERNAL_YUV444_10BIT_I",
 		.npln = 1, .ncmp = { 3, 0, 0 }, .bps = 10, .bpp_afbc = { 30, 0, 0 }, .bpp = { 0, 0, 0 },
 		.hsub = 1, .vsub = 1, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = true, .linear = false, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y410,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_Y410, .name = "MALI_GRALLOC_FORMAT_INTERNAL_Y410",
 		.npln = 1, .ncmp = { 4, 0, 0 }, .bps = 10, .bpp_afbc = { 0, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 1, .vsub = 1, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = true, .is_rgb = false, .is_yuv = true,
@@ -193,28 +195,28 @@ const format_info_t formats[] = {
 	},
 	/* Other */
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RAW16,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RAW16, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RAW16",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 16, .bpp_afbc = { 0, 0, 0 }, .bpp = { 16, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 2, .align_h = 2, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RAW12,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RAW12, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RAW12",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 12, .bpp_afbc = { 0, 0, 0 }, .bpp = { 12, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 4, .align_h = 2, .align_w_cpu = 4,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_RAW10,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_RAW10, .name = "MALI_GRALLOC_FORMAT_INTERNAL_RAW10",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 10, .bpp_afbc = { 0, 0, 0 }, .bpp = { 10, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 4, .align_h = 2, .align_w_cpu = 4,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_BLOB,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_BLOB, .name = "MALI_GRALLOC_FORMAT_INTERNAL_BLOB",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
@@ -222,49 +224,49 @@ const format_info_t formats[] = {
 	},
 	/* Depth and Stencil */
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_16,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_16, .name = "MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_16",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 16, .bpp_afbc = { 0, 0, 0}, .bpp = { 16, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24, .name = "MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 24, .bpp_afbc = { 0, 0, 0 }, .bpp = { 24, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8, .name = "MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_24_STENCIL_8",
 		.npln = 1, .ncmp = { 2, 0, 0 }, .bps = 24, .bpp_afbc = { 0, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F, .name = "MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 32, .bpp_afbc = { 0, 0, 0 }, .bpp = { 32, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F_STENCIL_8,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F_STENCIL_8, .name = "MALI_GRALLOC_FORMAT_INTERNAL_DEPTH_32F_STENCIL_8",
 		.npln = 1, .ncmp = { 2, 0, 0 }, .bps = 32, .bpp_afbc = { 0, 0, 0 }, .bpp = { 40, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8, .name = "MALI_GRALLOC_FORMAT_INTERNAL_STENCIL_8",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 1, .align_h = 1, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = false,
 		.afbc = false, .linear = true, .yuv_transform = false, .flex = false,
 	},
 	{
-		.id = MALI_GRALLOC_FORMAT_INTERNAL_R8,
+		.id = MALI_GRALLOC_FORMAT_INTERNAL_R8, .name = "MALI_GRALLOC_FORMAT_INTERNAL_R8",
 		.npln = 1, .ncmp = { 1, 0, 0 }, .bps = 8, .bpp_afbc = { 8, 0, 0 }, .bpp = { 8, 0, 0 },
 		.hsub = 0, .vsub = 0, .align_w = 16, .align_h = 16, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = true, .is_yuv = false,
@@ -272,84 +274,84 @@ const format_info_t formats[] = {
 	},
 	/* Exynos Formats */
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_FULL,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_FULL, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_FULL",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_S10B,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_S10B, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_S10B",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 }, .bpp = { 16, 32, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_TILED,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_TILED, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_TILED",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 16,.has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YV12_M,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YV12_M, .name = "HAL_PIXEL_FORMAT_EXYNOS_YV12_M",
 		.npln = 3, .ncmp = {1, 1, 1}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 8, 8 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_P_M,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_P_M, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_P_M",
 		.npln = 3, .ncmp = {1, 1, 1}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 8, 8 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_S10B,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_S10B, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_S10B",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 }, .bpp = { 16, 32, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_P010_M,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_P010_M, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_P010_M",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 }, .bpp = { 16, 32, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_P,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_P, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_P",
 		.npln = 3, .ncmp = {1, 1, 1}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 8, 8 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, .align_w_cpu = 16,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_YCrCb_420_SP,
+		.id = HAL_PIXEL_FORMAT_YCrCb_420_SP, .name = "HAL_PIXEL_FORMAT_YCrCb_420_SP",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8, 16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
@@ -357,35 +359,35 @@ const format_info_t formats[] = {
 	},
 
 	/* SBWC Formats */
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC,          .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC,      .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC,         .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC,     .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC",          .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC",      .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC",         .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC",     .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_SBWC,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_SBWC, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_SBWC",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 8, .bpp_afbc = { 0, 0, 0 }, .bpp = { 8,  16, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 	{
-		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_10B_SBWC,
+		.id = HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_10B_SBWC, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCrCb_420_SP_M_10B_SBWC",
 		.npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 }, .bpp = { 16, 32, 0 },
 		.hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT,
 		.tile_size = 1,.has_alpha = false, .is_rgb = false, .is_yuv = true,
 		.afbc = false,  .linear = true, .yuv_transform = false, .flex = true,
 	},
 
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC_L50,     .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC_L75,     .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC_L50,      .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC_L75,      .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L40, .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L60, .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L80, .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L40,  .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L60,  .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
-	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L80,  .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC_L50, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC_L50",     .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC_L75, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_SBWC_L75",     .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC_L50, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC_L50",      .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC_L75, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_SBWC_L75",      .npln = 2, .ncmp = {1, 2, 0}, .bps = 8,  .bpp_afbc = { 0, 0, 0 },   .bpp = { 8,  16, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L40, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L40", .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L60, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L60", .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L80, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_10B_SBWC_L80", .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L40, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L40",  .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L60, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L60",  .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
+	{ .id = HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L80, .name = "HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SPN_10B_SBWC_L80",  .npln = 2, .ncmp = {1, 2, 0}, .bps = 10, .bpp_afbc = { 0, 0, 0 },   .bpp = { 16, 32, 0 }, .hsub = 2, .vsub = 2, .align_w = 2, .align_h = 2, ALIGN_W_CPU_DEFAULT, .tile_size = 1, .has_alpha = false, .is_rgb = false, .is_yuv = true,  .afbc = false,  .linear = true, .yuv_transform = false, .flex = true,  },
 };
 const size_t num_formats = sizeof(formats)/sizeof(formats[0]);
 
@@ -1246,4 +1248,28 @@ bool sanitize_formats(void)
 	}
 
 	return fail;
+}
+
+const char *format_name(uint32_t base_format) {
+	static std::once_flag name_map_flag;
+	using NameMap = std::unordered_map<uint32_t, const char*>;
+	static NameMap name_map;
+
+	std::call_once(name_map_flag, []() {
+		for (size_t i = 0; i < num_formats; ++i) {
+			const format_info_t &format = formats[i];
+			if (name_map.count(format.id)) {
+				ALOGE("Format id 0x%" PRIx32 " mapped to %s and to %s",
+				     format.id, name_map[format.id], format.name);
+			} else {
+				name_map[format.id] = format.name;
+			}
+		}
+	});
+
+	NameMap::const_iterator i = name_map.find(base_format);
+	if (i == name_map.end()) {
+		return "<unrecognized format>";
+	}
+	return i->second;
 }

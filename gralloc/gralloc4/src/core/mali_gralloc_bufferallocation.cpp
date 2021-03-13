@@ -343,7 +343,8 @@ void init_afbc(uint8_t *buf, const uint64_t alloc_format,
 	 */
 	const uint32_t layout = is_subsampled_yuv(base_format) && !is_multi_plane ? 1 : 0;
 
-	MALI_GRALLOC_LOGV("Writing AFBC header layout %d for format %" PRIx32, layout, base_format);
+	MALI_GRALLOC_LOGV("Writing AFBC header layout %d for format (%s %" PRIx32 ")",
+	                 layout, format_name(base_format), base_format);
 
 	for (uint32_t i = 0; i < n_headers; i++)
 	{
@@ -1002,7 +1003,9 @@ int mali_gralloc_derive_format_and_size(buffer_descriptor_t * const bufDescripto
 	{
 		return -EINVAL;
 	}
-	MALI_GRALLOC_LOGV("alloc_format: 0x%" PRIx64 " format_idx: %d", bufDescriptor->alloc_format, format_idx);
+	MALI_GRALLOC_LOGV("alloc_format: %s (0x%" PRIx64 ") format_idx: %d",
+	                  format_name(bufDescriptor->alloc_format & MALI_GRALLOC_INTFMT_FMT_MASK),
+	                  bufDescriptor->alloc_format, format_idx);
 
 	/*
 	 * Obtain allocation type (uncompressed, AFBC basic, etc...)

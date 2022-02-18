@@ -85,6 +85,7 @@ arm_gralloc_cc_defaults {
     },
     header_libs: [
         "libgralloc4_headers_exynos",
+        "libnativewindow_headers",
     ],
     target: {
         android: {

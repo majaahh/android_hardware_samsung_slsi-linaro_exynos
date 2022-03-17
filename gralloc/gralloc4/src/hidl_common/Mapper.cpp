@@ -300,6 +300,8 @@ void importBuffer(const hidl_handle& rawHandle, IMapper::importBuffer_cb hidl_cb
 	                                 MAP_SHARED, private_handle->get_share_attr_fd(), 0);
 	if (private_handle->attr_base == MAP_FAILED)
 	{
+		private_handle->attr_base = nullptr;
+		unregisterBuffer(bufferHandle);
 		native_handle_close(bufferHandle);
 		native_handle_delete(bufferHandle);
 		hidl_cb(Error::NO_RESOURCES, nullptr);

@@ -16,110 +16,218 @@
  * limitations under the License.
  */
 
+#include "mali_gralloc_reference.h"
+
+#include <android-base/thread_annotations.h>
 #include <hardware/gralloc1.h>
 
-#include "mali_gralloc_buffer.h"
+#include <map>
+#include <memory>
+#include <mutex>
+
 #include "allocator/mali_gralloc_ion.h"
 #include "allocator/mali_gralloc_shared_memory.h"
+#include "mali_gralloc_buffer.h"
 #include "mali_gralloc_bufferallocation.h"
+#include "mali_gralloc_reference.h"
 
-static pthread_mutex_t s_map_lock = PTHREAD_MUTEX_INITIALIZER;
+class BufferManager {
+private:
+    // This struct for now is just for validation and reference counting. When we
+    // are sure that private_handle_t::bases is not being used outside gralloc, this
+    // should become the only place where address mapping is maintained and can be
+    // queried from.
+    struct MappedData {
+        void *bases[MAX_PLANES] = {};
+        uint64_t alloc_sizes[MAX_PLANES] = {};
+        uint64_t ref_count = 0;
+    };
 
-int mali_gralloc_reference_retain(buffer_handle_t handle)
-{
-	if (private_handle_t::validate(handle) < 0)
-	{
-		MALI_GRALLOC_LOGE("Registering/Retaining invalid buffer %p, returning error", handle);
-		return -EINVAL;
-	}
+    BufferManager() = default;
 
-	private_handle_t *hnd = (private_handle_t *)handle;
-	pthread_mutex_lock(&s_map_lock);
+    std::mutex lock;
+    std::map<const private_handle_t *, std::unique_ptr<MappedData>> buffer_map GUARDED_BY(lock);
 
-	if (hnd->remote_pid == getpid())
-	{
-		hnd->ref_count++;
-		pthread_mutex_unlock(&s_map_lock);
-		return 0;
-	}
-	else
-	{
-		hnd->remote_pid = getpid();
-		hnd->ref_count = 1;
-	}
+    int map_locked(buffer_handle_t handle) REQUIRES(lock) {
+        private_handle_t *hnd = (private_handle_t *)handle;
+        auto it = buffer_map.find(hnd);
 
-	int retval= mali_gralloc_ion_map(hnd);
+        if (it == buffer_map.end()) {
+            MALI_GRALLOC_LOGE("BUG: Map called without importing buffer");
+            return -EINVAL;
+        }
 
-	/* Import ION handle to let ION driver know who's using the buffer */
-	import_exynos_ion_handles(hnd);
+        auto &data = *(it->second.get());
+        if (data.ref_count == 0) {
+            MALI_GRALLOC_LOGE("BUG: Found an imported buffer with ref count 0, expect errors");
+        }
 
-	pthread_mutex_unlock(&s_map_lock);
+        if (data.bases[0] != nullptr) {
+            return 0;
+        }
 
-	return retval;
+        int error = mali_gralloc_ion_map(hnd);
+        if (error != 0) {
+            return error;
+        }
+
+        for (auto i = 0; i < hnd->fd_count; i++) {
+            data.bases[i] = reinterpret_cast<void *>(hnd->bases[i]);
+            data.alloc_sizes[i] = hnd->alloc_sizes[i];
+        }
+
+        return 0;
+    }
+
+    int validate_locked(buffer_handle_t handle) REQUIRES(lock) {
+        if (private_handle_t::validate(handle) < 0) {
+            MALI_GRALLOC_LOGE("Reference invalid buffer %p, returning error", handle);
+            return -EINVAL;
+        }
+
+        const auto *hnd = (private_handle_t *)handle;
+        if (hnd->fd_count < 1 || hnd->fd_count > MAX_PLANES) {
+            return -EINVAL;
+        }
+        auto it = buffer_map.find(hnd);
+        if (it == buffer_map.end()) {
+            MALI_GRALLOC_LOGE("Reference unimported buffer %p, returning error", handle);
+            return -EINVAL;
+        }
+
+        auto &data = *(it->second.get());
+        if (data.bases[0] != nullptr) {
+            for (auto i = 0; i < hnd->fd_count; i++) {
+                if (data.bases[i] != reinterpret_cast<void *>(hnd->bases[i]) ||
+                    data.alloc_sizes[i] != hnd->alloc_sizes[i]) {
+                    MALI_GRALLOC_LOGE(
+                            "Validation failed: Buffer attributes inconsistent with mapper");
+                    return -EINVAL;
+                }
+            }
+        } else {
+            for (auto i = 0; i < hnd->fd_count; i++) {
+                if (hnd->bases[i] != 0 || data.bases[i] != nullptr) {
+                    MALI_GRALLOC_LOGE("Validation failed: Expected nullptr for unmaped buffer");
+                    return -EINVAL;
+                }
+            }
+        }
+
+        return 0;
+    }
+
+public:
+    static BufferManager &getInstance() {
+        static BufferManager instance;
+        return instance;
+    }
+
+    int retain(buffer_handle_t handle) EXCLUDES(lock) {
+        if (private_handle_t::validate(handle) < 0) {
+            MALI_GRALLOC_LOGE("Registering/Retaining invalid buffer %p, returning error", handle);
+            return -EINVAL;
+        }
+        std::lock_guard<std::mutex> _l(lock);
+
+        private_handle_t *hnd = (private_handle_t *)handle;
+        if (hnd->fd_count < 1 || hnd->fd_count > MAX_PLANES) {
+            return -EINVAL;
+        }
+
+        auto it = buffer_map.find(hnd);
+        if (it == buffer_map.end()) {
+            bool success = false;
+            auto _data = std::make_unique<MappedData>();
+
+            std::tie(it, success) = buffer_map.insert({hnd, std::move(_data)});
+            if (!success) {
+                MALI_GRALLOC_LOGE("Failed to create buffer data mapping");
+                return -EINVAL;
+            }
+
+            for (int i = 0; i < hnd->fd_count; i++) {
+                hnd->bases[i] = 0;
+            }
+            hnd->attr_base = nullptr;
+            memset(hnd->ion_handles, 0, sizeof(hnd->ion_handles));
+        } else if (it->second->ref_count == 0) {
+            MALI_GRALLOC_LOGE("BUG: Import counter of an imported buffer is 0, expect errors");
+        }
+        auto &data = *(it->second.get());
+
+        data.ref_count++;
+        const int error = map_locked(handle);
+        if (error != 0) {
+            if (--data.ref_count == 0) buffer_map.erase(it);
+            return error;
+        }
+        if (data.ref_count == 1) {
+            import_exynos_ion_handles(hnd);
+            hnd->remote_pid = getpid();
+        }
+        return 0;
+    }
+
+    int release(buffer_handle_t handle) EXCLUDES(lock) {
+        std::lock_guard<std::mutex> _l(lock);
+
+        // Always call locked variant of validate from this function. On calling
+        // the other validate variant, an attacker might launch a timing attack
+        // where they would try to time their attack between the return of
+        // validate and before taking the lock in this function again.
+        auto error = validate_locked(handle);
+        if (error != 0) {
+            return error;
+        }
+
+        private_handle_t *hnd = (private_handle_t *)handle;
+        auto it = buffer_map.find(hnd);
+        if (it == buffer_map.end()) {
+            MALI_GRALLOC_LOGE("Trying to release a non-imported buffer");
+            return -EINVAL;
+        }
+
+        auto &data = *(it->second.get());
+        if (data.ref_count == 0) {
+            MALI_GRALLOC_LOGE("BUG: Reference held for buffer whose counter is 0");
+            return -EINVAL;
+        }
+
+        data.ref_count--;
+        if (data.ref_count == 0) {
+            if (data.bases[0] != nullptr) {
+                mali_gralloc_ion_unmap(hnd);
+            }
+
+            free_exynos_ion_handles(hnd);
+            hnd->remote_pid = -1;
+
+            /* TODO: Make this unmapping of shared meta fd into a function? */
+            if (hnd->attr_base) {
+                munmap(hnd->attr_base, hnd->attr_size);
+                hnd->attr_base = nullptr;
+            }
+            buffer_map.erase(it);
+        }
+
+        return 0;
+    }
+
+    int validate(buffer_handle_t handle) EXCLUDES(lock) {
+        std::lock_guard<std::mutex> _l(lock);
+        return validate_locked(handle);
+    }
+};
+
+int mali_gralloc_reference_retain(buffer_handle_t handle) {
+    return BufferManager::getInstance().retain(handle);
 }
 
-int mali_gralloc_reference_release(buffer_handle_t handle)
-{
-	if (private_handle_t::validate(handle) < 0)
-	{
-		MALI_GRALLOC_LOGE("unregistering/releasing invalid buffer %p, returning error", handle);
-		return -EINVAL;
-	}
-
-	private_handle_t *hnd = (private_handle_t *)handle;
-	pthread_mutex_lock(&s_map_lock);
-
-	if (hnd->ref_count == 0)
-	{
-		MALI_GRALLOC_LOGE("Buffer %p should have already been released", handle);
-		pthread_mutex_unlock(&s_map_lock);
-		return -EINVAL;
-	}
-
-	if (hnd->remote_pid == getpid()) // never unmap buffers that were not imported into this process
-	{
-		hnd->ref_count--;
-
-		if (hnd->ref_count == 0)
-		{
-			mali_gralloc_ion_unmap(hnd);
-			free_exynos_ion_handles(hnd);
-
-			/* TODO: Make this unmapping of shared meta fd into a function? */
-			if (hnd->attr_base)
-			{
-				munmap(hnd->attr_base, hnd->attr_size);
-				hnd->attr_base = nullptr;
-			}
-		}
-	}
-	else
-	{
-		MALI_GRALLOC_LOGE("Trying to unregister buffer %p from process %d that was not imported into current process: %d", hnd,
-		     hnd->remote_pid, getpid());
-	}
-
-	pthread_mutex_unlock(&s_map_lock);
-	return 0;
+int mali_gralloc_reference_release(buffer_handle_t handle) {
+    return BufferManager::getInstance().release(handle);
 }
 
-int mali_gralloc_reference_validate(buffer_handle_t handle)
-{
-	if (private_handle_t::validate(handle) < 0)
-	{
-		MALI_GRALLOC_LOGE("Reference invalid buffer %p, returning error", handle);
-		return -EINVAL;
-	}
-
-	const auto *hnd = (private_handle_t *)handle;
-	pthread_mutex_lock(&s_map_lock);
-
-	if (hnd->remote_pid == getpid()) {
-		pthread_mutex_unlock(&s_map_lock);
-		return 0;
-	} else {
-		pthread_mutex_unlock(&s_map_lock);
-		MALI_GRALLOC_LOGE("Reference unimported buffer %p, returning error", handle);
-		return -EINVAL;
-	}
+int mali_gralloc_reference_validate(buffer_handle_t handle) {
+    return BufferManager::getInstance().validate(handle);
 }

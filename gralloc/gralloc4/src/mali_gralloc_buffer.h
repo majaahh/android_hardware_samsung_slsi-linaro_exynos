@@ -222,7 +222,6 @@ struct private_handle_t
 	int cpu_read DEFAULT_INITIALIZER(0);               /**< Buffer is locked for CPU read when non-zero. */
 	int cpu_write DEFAULT_INITIALIZER(0);              /**< Buffer is locked for CPU write when non-zero. */
 	int remote_pid DEFAULT_INITIALIZER(-1);
-	int ref_count DEFAULT_INITIALIZER(0);
 	// locally mapped shared attribute area
 
 	/* exynos ion handles for tracking who's using the memory */
@@ -273,7 +272,6 @@ struct private_handle_t
 		stride = _stride;
 		alloc_format = _alloc_format;
 		layer_count = _layer_count;
-		ref_count = 1;
 		version = sizeof(native_handle);
 		set_numfds(fd_count);
 		memcpy(plane_info, _plane_info, sizeof(plane_info_t) * MAX_PLANES);

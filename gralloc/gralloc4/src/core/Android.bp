@@ -58,6 +58,8 @@ soong_config_bool_variable {
 
 arm_gralloc_core_cc_defaults {
     name: "arm_gralloc_core_defaults",
+    cflags: ["-Wthread-safety"],
+    header_libs: ["libbase_headers"],
     defaults: [
         "arm_gralloc_defaults",
     ],

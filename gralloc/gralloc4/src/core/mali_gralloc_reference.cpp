@@ -41,6 +41,7 @@ private:
         void *bases[MAX_PLANES] = {};
         uint64_t alloc_sizes[MAX_PLANES] = {};
         uint64_t ref_count = 0;
+        int fd_count = 0;
     };
 
     BufferManager() = default;
@@ -71,7 +72,7 @@ private:
             return error;
         }
 
-        for (auto i = 0; i < hnd->fd_count; i++) {
+        for (auto i = 0; i < MAX_PLANES; i++) {
             data.bases[i] = reinterpret_cast<void *>(hnd->bases[i]);
             data.alloc_sizes[i] = hnd->alloc_sizes[i];
         }
@@ -86,7 +87,7 @@ private:
         }
 
         const auto *hnd = (private_handle_t *)handle;
-        if (hnd->fd_count < 1 || hnd->fd_count > MAX_PLANES) {
+        if (hnd->fd_count < 1 || hnd->fd_count > MAX_PLANES || hnd->numFds != hnd->fd_count + 1) {
             return -EINVAL;
         }
         auto it = buffer_map.find(hnd);
@@ -96,8 +97,12 @@ private:
         }
 
         auto &data = *(it->second.get());
+        if (data.fd_count != hnd->fd_count) {
+            MALI_GRALLOC_LOGE("Validation failed: Buffer fd count changed after import");
+            return -EINVAL;
+        }
         if (data.bases[0] != nullptr) {
-            for (auto i = 0; i < hnd->fd_count; i++) {
+            for (auto i = 0; i < MAX_PLANES; i++) {
                 if (data.bases[i] != reinterpret_cast<void *>(hnd->bases[i]) ||
                     data.alloc_sizes[i] != hnd->alloc_sizes[i]) {
                     MALI_GRALLOC_LOGE(
@@ -106,7 +111,7 @@ private:
                 }
             }
         } else {
-            for (auto i = 0; i < hnd->fd_count; i++) {
+            for (auto i = 0; i < MAX_PLANES; i++) {
                 if (hnd->bases[i] != 0 || data.bases[i] != nullptr) {
                     MALI_GRALLOC_LOGE("Validation failed: Expected nullptr for unmaped buffer");
                     return -EINVAL;
@@ -131,7 +136,7 @@ public:
         std::lock_guard<std::mutex> _l(lock);
 
         private_handle_t *hnd = (private_handle_t *)handle;
-        if (hnd->fd_count < 1 || hnd->fd_count > MAX_PLANES) {
+        if (hnd->fd_count < 1 || hnd->fd_count > MAX_PLANES || hnd->numFds != hnd->fd_count + 1) {
             return -EINVAL;
         }
 
@@ -139,6 +144,7 @@ public:
         if (it == buffer_map.end()) {
             bool success = false;
             auto _data = std::make_unique<MappedData>();
+            _data->fd_count = hnd->fd_count;
 
             std::tie(it, success) = buffer_map.insert({hnd, std::move(_data)});
             if (!success) {
@@ -146,7 +152,7 @@ public:
                 return -EINVAL;
             }
 
-            for (int i = 0; i < hnd->fd_count; i++) {
+            for (int i = 0; i < MAX_PLANES; i++) {
                 hnd->bases[i] = 0;
             }
             hnd->attr_base = nullptr;

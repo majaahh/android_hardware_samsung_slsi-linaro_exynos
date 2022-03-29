@@ -20,6 +20,7 @@
 
 #include <android-base/thread_annotations.h>
 #include <hardware/gralloc1.h>
+#include <unistd.h>
 
 #include <map>
 #include <memory>
@@ -65,6 +66,15 @@ private:
 
         if (data.bases[0] != nullptr) {
             return 0;
+        }
+
+        for (int i = 0; i < hnd->fd_count; i++) {
+            const off64_t size = lseek64(hnd->fds[i], 0, SEEK_END);
+            if (size >= 0 && static_cast<uint64_t>(size) < hnd->alloc_sizes[i]) {
+                MALI_GRALLOC_LOGE("Found an imported buffer with out-of-bounds size %" PRIu64,
+                                  hnd->alloc_sizes[i]);
+                return -EINVAL;
+            }
         }
 
         int error = mali_gralloc_ion_map(hnd);
@@ -113,7 +123,7 @@ private:
         } else {
             for (auto i = 0; i < MAX_PLANES; i++) {
                 if (hnd->bases[i] != 0 || data.bases[i] != nullptr) {
-                    MALI_GRALLOC_LOGE("Validation failed: Expected nullptr for unmaped buffer");
+                    MALI_GRALLOC_LOGE("Validation failed: Expected nullptr for unmapped buffer");
                     return -EINVAL;
                 }
             }

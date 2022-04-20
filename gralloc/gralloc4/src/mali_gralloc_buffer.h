@@ -168,6 +168,7 @@ struct private_handle_t
 	int magic DEFAULT_INITIALIZER(sMagic);
 	int flags DEFAULT_INITIALIZER(0);
 
+	/* Number of DMA-BUF FDs excluding the metadata FD. */
 	int fd_count DEFAULT_INITIALIZER(1);
 
 	/*

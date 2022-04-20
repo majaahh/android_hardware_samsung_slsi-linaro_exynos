@@ -50,6 +50,26 @@ private:
     std::mutex lock;
     std::map<const private_handle_t *, std::unique_ptr<MappedData>> buffer_map GUARDED_BY(lock);
 
+    static bool dmabuf_sanity_check(const private_handle_t *hnd) {
+        auto check_size = [](int fd, uint64_t expected_size) {
+            const off64_t size = lseek64(fd, 0, SEEK_END);
+            if (size >= 0 && static_cast<uint64_t>(size) < expected_size) {
+                MALI_GRALLOC_LOGE("DMA-BUF fd %d is smaller than the expected size %" PRIu64,
+                                  fd, expected_size);
+                return false;
+            }
+            return true;
+        };
+
+        for (int i = 0; i < hnd->fd_count; i++) {
+            if (!check_size(hnd->fds[i], hnd->alloc_sizes[i])) {
+                return false;
+            }
+        }
+
+        return check_size(hnd->get_share_attr_fd(), hnd->attr_size);
+    }
+
     int map_locked(buffer_handle_t handle) REQUIRES(lock) {
         private_handle_t *hnd = (private_handle_t *)handle;
         auto it = buffer_map.find(hnd);
@@ -68,13 +88,8 @@ private:
             return 0;
         }
 
-        for (int i = 0; i < hnd->fd_count; i++) {
-            const off64_t size = lseek64(hnd->fds[i], 0, SEEK_END);
-            if (size >= 0 && static_cast<uint64_t>(size) < hnd->alloc_sizes[i]) {
-                MALI_GRALLOC_LOGE("Found an imported buffer with out-of-bounds size %" PRIu64,
-                                  hnd->alloc_sizes[i]);
-                return -EINVAL;
-            }
+        if (!dmabuf_sanity_check(hnd)) {
+            return -EINVAL;
         }
 
         int error = mali_gralloc_ion_map(hnd);

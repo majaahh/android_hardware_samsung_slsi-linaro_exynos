@@ -16,6 +16,10 @@
  * limitations under the License.
  */
 
+#define ATRACE_TAG ATRACE_TAG_GRAPHICS
+
+#include <utils/Trace.h>
+
 #include <string.h>
 #include <errno.h>
 #include <inttypes.h>
@@ -242,6 +246,7 @@ static unsigned int select_heap_mask(uint64_t usage)
 
 int ion_device::alloc_from_ion_heap(uint64_t usage, size_t size, unsigned int flags, int *min_pgsz)
 {
+	ATRACE_CALL();
 	int shared_fd = -1;
 	int ret = -1;
 
@@ -394,6 +399,7 @@ static void mali_gralloc_ion_free_internal(buffer_handle_t * const pHandle,
 
 int mali_gralloc_ion_allocate_attr(private_handle_t *hnd)
 {
+	ATRACE_CALL();
 	ion_device *dev = ion_device::get();
 	if (!dev)
 	{

@@ -16,6 +16,10 @@
  * limitations under the License.
  */
 
+#define ATRACE_TAG ATRACE_TAG_GRAPHICS
+
+#include <utils/Trace.h>
+
 #include <inttypes.h>
 #include <assert.h>
 #include <atomic>
@@ -1110,6 +1114,7 @@ int mali_gralloc_derive_format_and_size(buffer_descriptor_t * const bufDescripto
 int mali_gralloc_buffer_allocate(const gralloc_buffer_descriptor_t *descriptors,
                                  uint32_t numDescriptors, buffer_handle_t *pHandle, bool *shared_backend)
 {
+	ATRACE_CALL();
 	bool shared = false;
 	uint64_t backing_store_id = 0x0;
 	int err;

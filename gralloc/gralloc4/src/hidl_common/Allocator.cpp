@@ -18,7 +18,12 @@
 
 #define ATRACE_TAG ATRACE_TAG_GRAPHICS
 
+#include <array>
+#include <mutex>
+#include <chrono>
 #include <utils/Trace.h>
+#include <sstream>
+#include <sys/stat.h>
 
 #include "SharedMetadata.h"
 #include "Allocator.h"
@@ -35,6 +40,31 @@ namespace allocator
 {
 namespace common
 {
+
+struct BufferDetails {
+	std::string name;
+	uint64_t buffer_id;
+	std::vector<ino_t> inodes;
+	uint64_t format;
+	uint64_t usage;
+	uint32_t width;
+	uint32_t height;
+};
+
+uint64_t total_allocated = 0;
+std::array<BufferDetails, 8192> allocated_buffers;
+std::timed_mutex allocated_buffers_mutex;
+static_assert((allocated_buffers.size() & (allocated_buffers.size() - 1)) == 0);
+
+ino_t get_inode(int fd) {
+	struct stat fd_info;
+	int error = fstat(fd, &fd_info);
+	if (error != 0) {
+		return error;
+	}
+
+	return fd_info.st_ino;
+}
 
 void allocate(const buffer_descriptor_t &bufferDescriptor, uint32_t count, IAllocator::allocate_cb hidl_cb,
               std::function<int(const buffer_descriptor_t *, buffer_handle_t *)> fb_allocator)
@@ -132,6 +162,27 @@ void allocate(const buffer_descriptor_t &bufferDescriptor, uint32_t count, IAllo
 
 			mapper::common::set_dataspace(hnd, static_cast<mapper::common::Dataspace>(dataspace));
 
+			{
+				ATRACE_NAME("Update dump details");
+				const auto fd_count = hnd->fd_count + 1 /* metadata fd */;
+				std::vector<ino_t> inodes(fd_count);
+				for (size_t idx = 0; idx < fd_count; idx++) {
+					inodes[idx] = get_inode(hnd->fds[idx]);
+				}
+
+				std::lock_guard lock(allocated_buffers_mutex);
+				const auto idx = total_allocated % allocated_buffers.size();
+				allocated_buffers[idx] =
+					BufferDetails{bufferDescriptor.name,
+					              hnd->backing_store_id,
+					              inodes,
+					              bufferDescriptor.hal_format,
+					              bufferDescriptor.producer_usage,
+					              bufferDescriptor.width,
+					              bufferDescriptor.height};
+				total_allocated++;
+			}
+
 			/*
 			 * We need to set attr_base to MAP_FAILED before the HIDL callback
 			 * to avoid sending an invalid pointer to the client process.
@@ -177,6 +228,33 @@ void allocate(const buffer_descriptor_t &bufferDescriptor, uint32_t count, IAllo
 	{
 		mali_gralloc_buffer_free(buffer.getNativeHandle());
 	}
+}
+
+const std::string dump() {
+	using namespace std::chrono_literals;
+	std::unique_lock lock(allocated_buffers_mutex, 100ms);
+	if (!lock.owns_lock()) {
+		return "";
+	}
+
+	std::stringstream ss;
+	// TODO: Add logs to indicate overflow
+	for (size_t i = 0; i < std::min<uint64_t>(total_allocated, allocated_buffers.size()); i++) {
+		const auto& [name, buffer_id, inodes, format, usage, width, height] = allocated_buffers[i];
+		ss << "buffer_id: " << buffer_id << ", inodes: ";
+		for (auto it = inodes.begin(); it != inodes.end(); it++) {
+			if (it != inodes.begin()) {
+				ss << ",";
+			}
+			ss << static_cast<int>(*it);
+		}
+		ss << ", format: 0x" << std::hex << format << std::dec;
+		ss << ", usage: 0x" << std::hex << usage << std::dec;
+		ss << ", width: " << width << ", height: " << height;
+		ss << ", name: " << name << std::endl;
+	}
+
+	return ss.str();
 }
 
 } // namespace common

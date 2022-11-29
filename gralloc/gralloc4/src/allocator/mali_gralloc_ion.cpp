@@ -596,7 +596,7 @@ int mali_gralloc_ion_allocate(const gralloc_buffer_descriptor_t *descriptors,
 
 					return -1;
 				}
-				if (!bufDescriptor->name.empty() && bufDescriptor->name != "Unnamed") {
+				if (!bufDescriptor->name.empty()) {
 					if (ioctl(fds[fidx], DMA_BUF_SET_NAME, bufDescriptor->name.c_str())) {
 						ALOGW("Unable to set buffer name %s: %s",
 						      bufDescriptor->name.c_str(), strerror(errno));

@@ -631,6 +631,7 @@ static void calc_allocation_size(const int width,
 #if CAN_SKIP_CPU_ALIGN == 1
 			if (has_cpu_usage)
 #endif
+			if (format.id != MALI_GRALLOC_FORMAT_INTERNAL_RAW10)
 			{
 				assert((format.bpp[plane] * format.align_w_cpu) % 8 == 0);
 				cpu_align = (format.bpp[plane] * format.align_w_cpu) / 8;

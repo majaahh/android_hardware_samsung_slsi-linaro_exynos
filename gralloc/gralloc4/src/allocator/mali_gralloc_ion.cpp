@@ -393,6 +393,8 @@ static void mali_gralloc_ion_free_internal(buffer_handle_t * const pHandle,
 		{
 			private_handle_t * const hnd = (private_handle_t * const)pHandle[i];
 			mali_gralloc_ion_free(hnd);
+			delete hnd;
+			pHandle[i] = nullptr;
 		}
 	}
 }
@@ -573,7 +575,7 @@ int mali_gralloc_ion_allocate(const gralloc_buffer_descriptor_t *descriptors,
 			if (0 > allocate_to_container(bufDescriptor, ion_flags, &min_pgsz, fds))
 			{
 				MALI_GRALLOC_LOGE("allocate to container failed");
-				mali_gralloc_ion_free_internal(pHandle, numDescriptors);
+				mali_gralloc_ion_free_internal(pHandle, i);
 				return -1;
 			}
 		}
@@ -593,7 +595,7 @@ int mali_gralloc_ion_allocate(const gralloc_buffer_descriptor_t *descriptors,
 					}
 
 					/* need to free already allocated memory. not just this one */
-					mali_gralloc_ion_free_internal(pHandle, numDescriptors);
+					mali_gralloc_ion_free_internal(pHandle, i);
 
 					return -1;
 				}
@@ -625,7 +627,7 @@ int mali_gralloc_ion_allocate(const gralloc_buffer_descriptor_t *descriptors,
 				close(fds[j]);
 			}
 
-			mali_gralloc_ion_free_internal(pHandle, numDescriptors);
+			mali_gralloc_ion_free_internal(pHandle, i);
 			return -1;
 		}
 

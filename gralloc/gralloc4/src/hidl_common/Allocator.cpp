@@ -52,7 +52,7 @@ struct BufferDetails {
 };
 
 uint64_t total_allocated = 0;
-std::array<BufferDetails, 8192> allocated_buffers;
+std::array<BufferDetails, 2048> allocated_buffers;
 std::timed_mutex allocated_buffers_mutex;
 static_assert((allocated_buffers.size() & (allocated_buffers.size() - 1)) == 0);
 

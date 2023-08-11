@@ -18,6 +18,7 @@
 
 #include "SharedMetadata.h"
 #include "mali_gralloc_log.h"
+#include "mali_gralloc_usages.h"
 //#include <VendorVideoAPI.h>
 
 #ifdef GRALLOC_LEGACY_V3_HANDLE
@@ -181,6 +182,18 @@ android::status_t set_smpte2094_40(const private_handle_t *hnd, const std::optio
 	std::memcpy(metadata->smpte2094_40.data(), smpte2094_40->data(), size);
 
 	return android::OK;
+}
+
+void* get_video_hdr(const private_handle_t *hnd) {
+	auto *metadata = reinterpret_cast<shared_metadata *>(METADATA_BASE(hnd));
+	return &(metadata->video_private_data);
+}
+
+void* get_video_roiinfo(const private_handle_t *hnd) {
+	if (!(hnd->get_usage() & GRALLOC_USAGE_ROIINFO))
+		return nullptr;
+
+	return static_cast<char*>(hnd->attr_base) + SZ_4K * 2;
 }
 
 } // namespace common

@@ -86,6 +86,7 @@ cc_library_shared {
         ":libgralloc_hidl_common_mapper_metadata",
         ":libgralloc_hidl_common_shared_metadata",
     ],
+    header_libs: ["arm-gralloc-headers"],
     include_dirs: [
         "hardware/samsung_slsi-linaro/exynos/include",
     ],

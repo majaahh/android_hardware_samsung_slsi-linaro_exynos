@@ -1,0 +1,8 @@
+
+cc_library_headers {
+    name: "arm-gralloc-headers",
+    vendor: true,
+    export_include_dirs: ["include"],
+    shared_libs: ["libgralloctypes"],
+    export_shared_lib_headers: ["libgralloctypes"],
+}

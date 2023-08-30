@@ -592,6 +592,28 @@ void get_metadata(const private_handle_t *handle, const IMapper::MetadataType &m
 				}
 				break;
 			}
+			case ::arm::graphics::MetadataType::PLANE_DMA_BUFS:
+			{
+				std::vector<int> plane_fds(MAX_PLANES, -1);
+				const int fd_count = handle->get_share_attr_fd_index();
+				const int plane_count = get_num_planes(handle);
+				if (plane_count < 1 || plane_count > MAX_PLANES ||
+				    fd_count < 1 || fd_count >= handle->numFds) {
+					err = android::BAD_VALUE;
+					break;
+				}
+				for (int i = 0; i < plane_count; i++) {
+					const uint32_t fd_index = handle->plane_info[i].fd_idx;
+					if (fd_index >= static_cast<uint32_t>(fd_count)) {
+						err = android::BAD_VALUE;
+						break;
+					}
+					plane_fds[i] = handle->fds[fd_index];
+				}
+				if (err == android::OK)
+					vec = ::arm::graphics::util::encodeVector<int>(plane_fds);
+				break;
+			}
 			default:
 				err = android::BAD_VALUE;
 		}

@@ -206,17 +206,19 @@ static Error lockBuffer(buffer_handle_t bufferHandle,
 	                                          accessRegion.right - accessRegion.left,
 	                                          accessRegion.bottom - accessRegion.top, &data);
 	const Error lock_err = grallocErrorToMapperError(gralloc_err);
-
-	if(Error::NONE == lock_err)
-	{
-		*outData = data;
-	}
-	else
+	if (lock_err != Error::NONE || data == nullptr)
 	{
 		MALI_GRALLOC_LOGE("Locking failed with error: %d", gralloc_err);
+		return lock_err == Error::NONE ? Error::BAD_VALUE : lock_err;
 	}
 
-	return lock_err;
+	const int lock_status = mali_gralloc_reference_lock_retain(bufferHandle);
+	if (lock_status != 0)
+	{
+		return grallocErrorToMapperError(lock_status);
+	}
+	*outData = data;
+	return Error::NONE;
 }
 
 /*
@@ -238,6 +240,11 @@ static Error unlockBuffer(buffer_handle_t bufferHandle,
 		return Error::BAD_BUFFER;
 	}
 
+	const int lock_status = mali_gralloc_reference_lock_release(bufferHandle);
+	if (lock_status != 0)
+	{
+		return grallocErrorToMapperError(lock_status);
+	}
 	const int gralloc_err = mali_gralloc_unlock(bufferHandle);
 	const Error unlock_err = grallocErrorToMapperError(gralloc_err);
 

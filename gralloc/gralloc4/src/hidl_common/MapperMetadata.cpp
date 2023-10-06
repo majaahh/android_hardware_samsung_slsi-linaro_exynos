@@ -29,6 +29,7 @@
 #include "mali_gralloc_formats.h"
 
 #include <arm-gralloc/metadata.h>
+#include <arm-gralloc/utils.h>
 #include <vector>
 
 namespace arm
@@ -394,14 +395,6 @@ static android::status_t get_plane_layouts(const private_handle_t *handle, std::
 	return android::OK;
 }
 
-static hidl_vec<uint8_t> encodePointer(void* ptr) {
-	constexpr uint8_t kPtrSize = sizeof(void*);
-
-	hidl_vec<uint8_t> output(kPtrSize);
-	std::memcpy(output.data(), &ptr, kPtrSize);
-
-	return output;
-}
 
 void get_metadata(const private_handle_t *handle, const IMapper::MetadataType &metadataType, IMapper::get_cb hidl_cb)
 {
@@ -580,7 +573,7 @@ void get_metadata(const private_handle_t *handle, const IMapper::MetadataType &m
 	else if (metadataType.name == ::arm::graphics::kArmMetadataTypeName) {
 		switch (static_cast<::arm::graphics::MetadataType>(metadataType.value)) {
 			case ::arm::graphics::MetadataType::VIDEO_HDR:
-				vec = encodePointer(get_video_hdr(handle));
+				vec = ::arm::graphics::utils::encode(get_video_hdr(handle));
 				break;
 			case ::arm::graphics::MetadataType::VIDEO_ROI:
 			{
@@ -588,7 +581,7 @@ void get_metadata(const private_handle_t *handle, const IMapper::MetadataType &m
 				if (roi == nullptr) {
 					err = android::BAD_VALUE;
 				} else {
-					vec = encodePointer(roi);
+					vec = ::arm::graphics::utils::encode(roi);
 				}
 				break;
 			}
@@ -611,7 +604,7 @@ void get_metadata(const private_handle_t *handle, const IMapper::MetadataType &m
 					plane_fds[i] = handle->fds[fd_index];
 				}
 				if (err == android::OK)
-					vec = ::arm::graphics::util::encodeVector<int>(plane_fds);
+					vec = ::arm::graphics::utils::encode(plane_fds);
 				break;
 			}
 			default:

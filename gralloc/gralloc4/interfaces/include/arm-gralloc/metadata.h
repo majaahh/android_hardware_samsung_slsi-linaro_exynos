@@ -3,11 +3,8 @@
 #include <aidl/android/hardware/graphics/common/StandardMetadataType.h>
 #include <gralloctypes/Gralloc4.h>
 
-#include <cassert>
 #include <cstdint>
-#include <cstring>
 #include <limits>
-#include <vector>
 
 namespace arm::graphics {
 
@@ -69,27 +66,5 @@ enum class MetadataType : int64_t {
 };
 
 #undef MapMetadataType
-
-namespace util {
-
-template<typename T>
-static android::hardware::hidl_vec<uint8_t> encodeVector(const std::vector<T>& input) {
-    const size_t kVecSize = sizeof(T) * input.size();
-    android::hardware::hidl_vec<uint8_t> output(kVecSize);
-    std::memcpy(output.data(), input.data(), kVecSize);
-
-    return output;
-}
-
-template<typename T>
-std::vector<T> decodeVector (const android::hardware::hidl_vec<uint8_t>& input) {
-    const size_t kVecSize = input.size();
-    assert(kVecSize % sizeof(T) == 0);
-    std::vector<T> output(kVecSize / sizeof(T));
-    std::memcpy(output.data(), input.data(), kVecSize);
-
-    return output;
-}
-} // namespace util
 
 } // namespace arm::graphics

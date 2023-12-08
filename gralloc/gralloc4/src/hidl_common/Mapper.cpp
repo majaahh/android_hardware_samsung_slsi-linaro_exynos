@@ -653,9 +653,11 @@ std::vector<MetadataTypeDescription> listSupportedMetadataTypes()
 		describeStandard(StandardMetadataType::CTA861_3, true, true ),
 		describeStandard(StandardMetadataType::SMPTE2094_40, true, true ),
 		describeStandard(StandardMetadataType::CROP, true, true ),
+#ifdef GRALLOC_MAPPER_4
 		/* Arm vendor metadata */
 		{ ArmMetadataType_PLANE_FDS,
 			"Vector of file descriptors of each plane", true, false},
+#endif
 	};
 }
 

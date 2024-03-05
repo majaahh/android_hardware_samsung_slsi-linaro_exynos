@@ -31,3 +31,35 @@ cc_binary {
         "android.hardware.graphics.allocator-aidl-impl",
     ],
 }
+
+cc_binary {
+    name: "arm_gralloc_allocator2",
+    stem: "android.hardware.graphics.allocator-V2-service",
+    proprietary: true,
+    cflags: ["-DGRALLOC_MAPPER_5"],
+    relative_install_path: "hw",
+    srcs: [
+        "service.cpp",
+    ],
+    init_rc: [
+        "android.hardware.graphics.allocator2-aidl-service.rc",
+    ],
+    vintf_fragments: ["manifest_gralloc_aidl2.xml"],
+    header_libs: [
+        "libgralloc4_headers_exynos",
+    ],
+    shared_libs: [
+        "android.hardware.graphics.allocator-V2-ndk",
+        "android.hardware.graphics.allocator2-aidl-impl",
+        "libbinder_ndk",
+        "liblog",
+        "libutils",
+    ],
+    static_libs: [
+        "libaidlcommonsupport",
+    ],
+    required: [
+        "mapper.arm",
+        "android.hardware.graphics.allocator2-aidl-impl",
+    ],
+}

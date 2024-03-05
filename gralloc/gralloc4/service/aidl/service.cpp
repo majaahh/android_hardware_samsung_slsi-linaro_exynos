@@ -1,4 +1,4 @@
-#define LOG_TAG "gralloc-V1-service"
+#define LOG_TAG "gralloc-allocator"
 
 #include <android/binder_ibinder_platform.h>
 #include <android/binder_manager.h>
@@ -6,7 +6,11 @@
 #include <android/binder_status.h>
 #include <log/log.h>
 
+#ifdef GRALLOC_MAPPER_5
+#include "aidl/GrallocAllocator2.h"
+#else
 #include "aidl/GrallocAllocator.h"
+#endif
 
 using namespace android;
 

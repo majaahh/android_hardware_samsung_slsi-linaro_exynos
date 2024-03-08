@@ -124,6 +124,12 @@ ndk::ScopedAStatus GrallocAllocator::allocate2(
                 static_cast<int32_t>(AidlAllocator::AllocationError::BAD_DESCRIPTOR));
     }
 
+    if (!descriptor.additionalOptions.empty() ||
+        (static_cast<uint64_t>(descriptor.usage) & (0xfffeULL << 32)) != 0) {
+        return ndk::ScopedAStatus::fromServiceSpecificError(
+                static_cast<int32_t>(AidlAllocator::AllocationError::UNSUPPORTED));
+    }
+
     buffer_descriptor_t bufferDescriptor = toInternalDescriptor(descriptor);
 
     HidlError error = HidlError::NONE;
@@ -169,12 +175,13 @@ ndk::ScopedAStatus GrallocAllocator::allocate2(
     return ndk::ScopedAStatus::ok();
 }
 
-// TODO(b/315883761): isSupported should return false for unknown-to-HAL usage
 ndk::ScopedAStatus GrallocAllocator::isSupported(
         const AidlAllocator::BufferDescriptorInfo& descriptor, bool* result) {
     buffer_descriptor_t bufferDescriptor = toInternalDescriptor(descriptor);
 
     bool isBufferDescriptorSupported = isValidDescriptor(descriptor) &&
+            descriptor.additionalOptions.empty() &&
+            (static_cast<uint64_t>(descriptor.usage) & (0xfffeULL << 32)) == 0 &&
             arm::allocator::common::isSupported(&bufferDescriptor);
     *result = isBufferDescriptorSupported;
 

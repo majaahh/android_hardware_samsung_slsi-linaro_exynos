@@ -46,6 +46,7 @@
 #include "mali_gralloc_usages.h"
 #include "core/mali_gralloc_bufferdescriptor.h"
 #include "core/mali_gralloc_bufferallocation.h"
+#include "core/format_info.h"
 
 #include "mali_gralloc_ion.h"
 
@@ -646,6 +647,15 @@ int mali_gralloc_ion_allocate(const gralloc_buffer_descriptor_t *descriptors,
 		if ((bufDescriptor->alloc_format & MALI_GRALLOC_INTFMT_AFBCENABLE_MASK)
 			&& !(usage & GRALLOC_USAGE_PROTECTED))
 		{
+			const uint32_t base_format = bufDescriptor->alloc_format & MALI_GRALLOC_INTFMT_FMT_MASK;
+			const int format_idx = get_format_index(base_format);
+			if (format_idx < 0)
+			{
+				MALI_GRALLOC_LOGE("Unknown format 0x%" PRIx32 " for AFBC initialization", base_format);
+				mali_gralloc_ion_free_internal(pHandle, numDescriptors);
+				return -1;
+			}
+
 			/* TODO: only map for AFBC buffers */
 			cpu_ptr =
 			    (unsigned char *)mmap(NULL, bufDescriptor->alloc_sizes[0], PROT_READ | PROT_WRITE, MAP_SHARED, hnd->fds[0], 0);
@@ -667,6 +677,7 @@ int mali_gralloc_ion_allocate(const gralloc_buffer_descriptor_t *descriptors,
 				init_afbc(cpu_ptr + plane_info[i].offset,
 				          bufDescriptor->alloc_format,
 				          is_multi_plane,
+				          formats[format_idx].bpp_afbc[i],
 				          plane_info[i].alloc_width,
 				          plane_info[i].alloc_height);
 			}

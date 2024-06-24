@@ -165,8 +165,12 @@ int validate_lock_input_parameters(const buffer_handle_t buffer, const int l,
 		return GRALLOC1_ERROR_UNSUPPORTED;
 	}
 
-	/* Producer and consumer usage is verified in gralloc1 specific code. */
-	GRALLOC_UNUSED(usage);
+	/* Verify that the lock requests CPU access. */
+	if ((usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK)) == 0)
+	{
+		MALI_GRALLOC_LOGE("Attempt to lock buffer %p without CPU usage (0x%" PRIx64 ")", buffer, usage);
+		return -EINVAL;
+	}
 
 	return 0;
 }

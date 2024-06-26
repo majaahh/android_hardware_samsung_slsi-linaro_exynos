@@ -325,11 +325,6 @@ void init_afbc(uint8_t *buf, const uint64_t alloc_format,
 		{ (uint32_t)body_offset, 0x1, 0x10000, 0x0 }, /* Layouts 0, 3, 4, 7 */
 		{ ((uint32_t)body_offset + (1 << 28)), 0x80200040, 0x1004000, 0x20080 } /* Layouts 1, 5 */
 	};
-	if (is_tiled)
-	{
-		/* Zero out body_offset for non-subsampled formats. */
-		memset(headers[0], 0, sizeof(uint32_t) * 4);
-	}
 
 	/* Map base format to AFBC header layout */
 	const uint32_t base_format = alloc_format & MALI_GRALLOC_INTFMT_FMT_MASK;
@@ -346,6 +341,12 @@ void init_afbc(uint8_t *buf, const uint64_t alloc_format,
 	 * Seperated plane only supports 64x4 for subsequent planes, so these must be header layout 7.
 	 */
 	const uint32_t layout = is_subsampled_yuv(base_format) && !is_multi_plane ? 1 : 0;
+
+	/* AFBC 1.2 solid colour blocks require an unsubsampled layout and at most 64 bpp. */
+	if (is_tiled && layout == 0 && bpp <= 64)
+	{
+		memset(headers[0], 0, sizeof(headers[0]));
+	}
 
 	const uint32_t sb_bytes = is_tiled ? 0 : GRALLOC_ALIGN((bpp * AFBC_PIXELS_PER_BLOCK) / 8, 128);
 

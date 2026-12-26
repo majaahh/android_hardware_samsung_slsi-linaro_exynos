@@ -116,6 +116,7 @@ void allocate(const buffer_descriptor_t &bufferDescriptor, uint32_t count, IAllo
 				MALI_GRALLOC_LOGE("%s, Requested reserved region size (%" PRIu64 ") is larger than allowed (%" PRIu64 ")",
 						__func__, hnd->reserved_region_size, max_reserved_region_size);
 				error = Error::BAD_VALUE;
+				mali_gralloc_buffer_free(tmpBuffer);
 				break;
 			}
 			hnd->attr_size = mapper::common::shared_metadata_size() + hnd->reserved_region_size;
